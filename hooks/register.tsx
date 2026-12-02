@@ -123,8 +123,8 @@ export const register: Register = on => {
       if (s.week) items.push(item('w', 'Semana', `${Math.round(s.week.pct)}%`, tone(s.week.pct)))
       const left = s.cacheExpiresAt ? Math.ceil(Math.max(0, s.cacheExpiresAt - now) / 60_000) : 0
       items.push(left > 0
-        ? item('k', 'Cache', `${left}min`, left <= 5 ? 'warning' : 'success')
-        : item('k', 'Cache', 'frio', 'suggestion'))
+        ? item('k', 'Cache', `⌛ ${left}min`, left <= 5 ? 'warning' : 'success')
+        : item('k', 'Cache', '💤', 'suggestion'))
       return (
         <Box flexDirection="row" alignItems="center" gap="md" flexWrap="wrap">
           {toggle}
@@ -151,7 +151,7 @@ export const register: Register = on => {
     const min = Math.ceil(leftMs / 60_000)
     cards.push(min > 0
       ? card('cache', 'Cache', '⌛', min <= 5 ? 'warning' : 'success', (leftMs / s.cacheTtlMs) * 100, `${min}min restantes`)
-      : card('cache', 'Cache', 'FRIO', 'suggestion', 0, 'próxima msg gasta mais'))
+      : card('cache', 'Cache', '💤', 'suggestion', 0, 'próxima msg gasta mais'))
 
     return (
       <Box flexDirection="row" flexWrap="wrap" gap="sm">

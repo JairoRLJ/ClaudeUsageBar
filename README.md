@@ -7,7 +7,7 @@ Mod para o Claude Code que mostra uma faixa acima da caixa de mensagem com o uso
 - **Contexto**: quanto da janela de contexto a conversa já ocupa.
 - **Sessão 5h**: % usado do limite de 5 horas e o horário em que renova.
 - **Semana**: % usado do limite semanal e em quanto tempo renova.
-- **Cache**: ⌛ com os minutos restantes enquanto está ativo, ou FRIO.
+- **Cache**: ⌛ com os minutos restantes enquanto está ativo, ou 💤 quando expirou (a próxima mensagem reprocessa a conversa inteira e gasta mais).
 
 O botão ⊟/⊞ à esquerda recolhe a faixa numa linha só, com os mesmos valores coloridos, e expande de novo.
 
