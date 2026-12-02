@@ -3,9 +3,9 @@ import type { Register, SessionUsage } from 'claude-code'
 
 import type { Snap } from '../types'
 
-const snap = atom({ plugin: 'uso-band', key: 'snap' } as const, null)
-const tick = atom({ plugin: 'uso-band', key: 'tick' } as const, 0)
-const isHidden = atom({ plugin: 'uso-band', key: 'isHidden' } as const, false)
+const snap = atom({ plugin: 'claude-usage-bar', key: 'snap' } as const, null)
+const tick = atom({ plugin: 'claude-usage-bar', key: 'tick' } as const, 0)
+const isHidden = atom({ plugin: 'claude-usage-bar', key: 'isHidden' } as const, false)
 
 const toSnap = (u: Pick<SessionUsage, 'context' | 'rateLimits' | 'promptCache'>): Snap => {
   const win = (kind: string) => {
@@ -18,6 +18,31 @@ const toSnap = (u: Pick<SessionUsage, 'context' | 'rateLimits' | 'promptCache'>)
     week: win('seven_day'),
     cacheExpiresAt: u.promptCache?.isWarm ? (u.promptCache.expiresAt ?? null) : null,
     cacheTtlMs: u.promptCache?.ttl === '1h' ? 3_600_000 : 300_000,
+  }
+}
+
+const STRINGS = {
+  pt: {
+    context: 'Contexto', session: 'Sessão 5h', week: 'Semana', cache: 'Cache',
+    windowUsed: 'da janela usada', renews: 'renova', renewsIn: 'renova em', left: 'restantes',
+    slow: 'Desempenho reduzido!', slowShort: 'desempenho reduzido', used: 'usado',
+    expand: 'Expandir', collapse: 'Recolher',
+  },
+  en: {
+    context: 'Context', session: '5h session', week: 'Week', cache: 'Cache',
+    windowUsed: 'of window used', renews: 'resets', renewsIn: 'resets in', left: 'left',
+    slow: 'Reduced performance!', slowShort: 'reduced performance', used: 'used',
+    expand: 'Expand', collapse: 'Collapse',
+  },
+}
+
+// "auto": português se o sistema estiver em português, senão inglês.
+const pickLang = (opt: unknown): keyof typeof STRINGS => {
+  if (opt === 'pt' || opt === 'en') return opt
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().locale.toLowerCase().startsWith('pt') ? 'pt' : 'en'
+  } catch {
+    return 'en'
   }
 }
 
@@ -37,7 +62,9 @@ const inDaysHours = (iso: string | undefined, now: number) => {
   return h >= 24 ? `${Math.floor(h / 24)}d ${h % 24}h` : `${h}h`
 }
 
-export const register: Register = on => {
+export const register: Register = (on, options) => {
+  const t = STRINGS[pickLang(options.language)]
+
   on('session.start', async ($, e, next) => {
     // shortcut: refresca a cada 30s para o tempo do cache; os % só mudam quando chega uma resposta da API
     $.clock.every(30_000, async () => {
@@ -65,7 +92,7 @@ export const register: Register = on => {
     const hidden = await read($, isHidden)
     const toggle = (
       <Box key="toggle-col" flexShrink={0} justifyContent="center" alignItems="center" paddingX="xs" borderStyle={hidden ? undefined : 'round'} borderColor="promptBorder">
-        <Button key="toggle" plain label={hidden ? 'Expandir' : 'Recolher'} onPress={() => update($, isHidden, v => !v)}>
+        <Button key="toggle" plain label={hidden ? t.expand : t.collapse} onPress={() => update($, isHidden, v => !v)}>
           <Text bold color="#4f9cf9">{hidden ? '⊞' : '⊟'}</Text>
         </Button>
       </Box>
@@ -95,7 +122,7 @@ export const register: Register = on => {
         `<rect x="0" y="0" width="${w}" height="4" fill="${c}"/></svg>`
       return (
         <Box key={key} flexDirection="column" overflow="hidden">
-          <Svg source={source} alt={`${w}% usado`} height={4} />
+          <Svg source={source} alt={`${w}% ${t.used}`} height={4} />
         </Box>
       )
     }
@@ -126,13 +153,13 @@ export const register: Register = on => {
         </Text>
       )
       const items = []
-      if (s.contextPct !== null) items.push(item('c', 'Contexto', `${Math.round(s.contextPct)}%`, tone(s.contextPct)))
-      if (s.fiveHour) items.push(item('h', 'Sessão 5h', `${Math.round(s.fiveHour.pct)}%`, tone(s.fiveHour.pct)))
-      if (s.week) items.push(item('w', 'Semana', `${Math.round(s.week.pct)}%`, tone(s.week.pct)))
+      if (s.contextPct !== null) items.push(item('c', t.context, `${Math.round(s.contextPct)}%`, tone(s.contextPct)))
+      if (s.fiveHour) items.push(item('h', t.session, `${Math.round(s.fiveHour.pct)}%`, tone(s.fiveHour.pct)))
+      if (s.week) items.push(item('w', t.week, `${Math.round(s.week.pct)}%`, tone(s.week.pct)))
       const left = s.cacheExpiresAt ? Math.ceil(Math.max(0, s.cacheExpiresAt - now) / 60_000) : 0
       items.push(left > 0
-        ? item('k', 'Cache', `${left}min`, left <= 5 ? 'warning' : 'success')
-        : item('k', 'Cache', '💤 (desempenho reduzido)', ORANGE))
+        ? item('k', t.cache, `${left}min`, left <= 5 ? 'warning' : 'success')
+        : item('k', t.cache, `💤 (${t.slowShort})`, ORANGE))
       return (
         <Box flexDirection="row" alignItems="center" gap="md" flexWrap="wrap">
           {toggle}
@@ -143,23 +170,23 @@ export const register: Register = on => {
 
     const cards = []
     if (s.contextPct !== null) {
-      cards.push(card('ctx', 'Contexto', `${Math.round(s.contextPct)}%`, tone(s.contextPct), s.contextPct, 'da janela usada'))
+      cards.push(card('ctx', t.context, `${Math.round(s.contextPct)}%`, tone(s.contextPct), s.contextPct, t.windowUsed))
     }
     if (s.fiveHour) {
       const p = s.fiveHour.pct
-      cards.push(card('5h', 'Sessão 5h', `${Math.round(p)}%`, tone(p), p,
-        s.fiveHour.resetsAt ? `renova ${hhmm(s.fiveHour.resetsAt)}` : ''))
+      cards.push(card('5h', t.session, `${Math.round(p)}%`, tone(p), p,
+        s.fiveHour.resetsAt ? `${t.renews} ${hhmm(s.fiveHour.resetsAt)}` : ''))
     }
     if (s.week) {
       const p = s.week.pct
-      cards.push(card('week', 'Semana', `${Math.round(p)}%`, tone(p), p,
-        s.week.resetsAt ? `renova em ${inDaysHours(s.week.resetsAt, now)}` : ''))
+      cards.push(card('week', t.week, `${Math.round(p)}%`, tone(p), p,
+        s.week.resetsAt ? `${t.renewsIn} ${inDaysHours(s.week.resetsAt, now)}` : ''))
     }
     const leftMs = s.cacheExpiresAt ? Math.max(0, s.cacheExpiresAt - now) : 0
     const min = Math.ceil(leftMs / 60_000)
     cards.push(min > 0
-      ? card('cache', 'Cache', '⌛', min <= 5 ? 'warning' : 'success', (leftMs / s.cacheTtlMs) * 100, `${min}min restantes`)
-      : card('cache', 'Cache', '💤', ORANGE, 0, 'Desempenho reduzido!', true))
+      ? card('cache', t.cache, '⌛', min <= 5 ? 'warning' : 'success', (leftMs / s.cacheTtlMs) * 100, `${min}min ${t.left}`)
+      : card('cache', t.cache, '💤', ORANGE, 0, t.slow, true))
 
     return (
       <Box flexDirection="row" flexWrap="wrap" gap="sm">

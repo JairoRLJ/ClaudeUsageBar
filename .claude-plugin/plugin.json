@@ -1,1 +1,15 @@
-{ "name": "uso-band", "version": "3.1.0", "description": "Faixa acima do prompt com contexto, limites de 5h e semana, e cache", "types": "./types/index.d.ts" }
+{
+  "name": "claude-usage-bar",
+  "version": "4.0.0",
+  "description": "ClaudeUsageBar: context, 5h session, weekly limit and prompt cache above the prompt box / contexto, sessão 5h, semana e cache acima da caixa de mensagem",
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "language": {
+      "type": "string",
+      "title": "Idioma / Language",
+      "description": "auto = idioma do sistema / system language; pt = Português; en = English",
+      "default": "auto",
+      "options": ["auto", "pt", "en"]
+    }
+  }
+}

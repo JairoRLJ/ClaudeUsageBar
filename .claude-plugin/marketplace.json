@@ -1,5 +1,5 @@
 {
-  "name": "claude-uso-band",
+  "name": "claude-usage-bar",
   "owner": { "name": "JairoRLJ" },
-  "plugins": [{ "name": "uso-band", "source": "./" }]
+  "plugins": [{ "name": "claude-usage-bar", "source": "./" }]
 }

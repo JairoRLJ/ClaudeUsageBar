@@ -8,6 +8,6 @@ export type Snap = {
 
 declare module 'claude-code' {
   interface PluginState {
-    'uso-band': { snap: Snap | null; tick: number; isHidden: boolean }
+    'claude-usage-bar': { snap: Snap | null; tick: number; isHidden: boolean }
   }
 }
