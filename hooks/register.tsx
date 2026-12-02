@@ -5,6 +5,7 @@ import type { Snap } from '../types'
 
 const snap = atom({ plugin: 'uso-band', key: 'snap' } as const, null)
 const tick = atom({ plugin: 'uso-band', key: 'tick' } as const, 0)
+const isHidden = atom({ plugin: 'uso-band', key: 'isHidden' } as const, false)
 
 const toSnap = (u: Pick<SessionUsage, 'context' | 'rateLimits' | 'promptCache'>): Snap => {
   const win = (kind: string) => {
@@ -58,7 +59,15 @@ export const register: Register = on => {
     if (e.props.hasSurvey || s === null) return next(e)
 
     const now = await $.clock.now()
-    const { Box, Text } = $.ui.resolve(e)
+    const { Box, Text, Button } = $.ui.resolve(e)
+    const hidden = await read($, isHidden)
+    const toggle = (
+      <Box key="toggle-col" flexShrink={0} justifyContent="center" alignItems="center" paddingX="xs" borderStyle={hidden ? undefined : 'round'} borderColor="promptBorder">
+        <Button key="toggle" plain label={hidden ? 'Expandir' : 'Recolher'} onPress={() => update($, isHidden, v => !v)}>
+          <Text bold color="#4f9cf9">{hidden ? '⊞' : '⊟'}</Text>
+        </Button>
+      </Box>
+    )
 
     // Cores do tema escuro do app: o Svg é desenhado isolado e não lê o tema.
     const hex: Record<string, string> = { success: '#4eba65', warning: '#ffc107', error: '#ff6b80', suggestion: '#b1b9f9' }
@@ -89,9 +98,9 @@ export const register: Register = on => {
       )
     }
 
-    // largura de 22% (4 colunas): sem ela a imagem SVG de 1000px estica o cartão e quebra as colunas
+    // largura de 21% (4 colunas + botão): sem ela a imagem SVG de 1000px estica o cartão e quebra as colunas
     const card = (key: string, label: string, big: string, color: string, pct: number, sub: string) => (
-      <Box key={key} flexDirection="column" flexGrow={1} flexShrink={1} width="22%" minWidth={14} gap="xs" paddingX="sm" paddingY="xs" borderStyle="round" borderColor="promptBorder">
+      <Box key={key} flexDirection="column" flexGrow={1} flexShrink={1} width="21%" minWidth={14} gap="xs" paddingX="sm" paddingY="xs" borderStyle="round" borderColor="promptBorder">
         <Box flexDirection="row" justifyContent="space-between" alignItems="flex-end">
           <Text size="caption" dimColor>{label}</Text>
           <Text size="heading" weight="semibold" tabular color={color}>{big}</Text>
@@ -100,6 +109,29 @@ export const register: Register = on => {
         <Text size="caption" dimColor wrap="truncate-end">{sub || ' '}</Text>
       </Box>
     )
+
+    if (hidden) {
+      const item = (key: string, label: string, value: string, color: string) => (
+        <Text key={key} size="caption" tabular>
+          <Text dimColor>{label} </Text>
+          <Text color={color} weight="semibold">{value}</Text>
+        </Text>
+      )
+      const items = []
+      if (s.contextPct !== null) items.push(item('c', 'Contexto', `${Math.round(s.contextPct)}%`, tone(s.contextPct)))
+      if (s.fiveHour) items.push(item('h', 'Sessão 5h', `${Math.round(s.fiveHour.pct)}%`, tone(s.fiveHour.pct)))
+      if (s.week) items.push(item('w', 'Semana', `${Math.round(s.week.pct)}%`, tone(s.week.pct)))
+      const left = s.cacheExpiresAt ? Math.ceil(Math.max(0, s.cacheExpiresAt - now) / 60_000) : 0
+      items.push(left > 0
+        ? item('k', 'Cache', `${left}min`, left <= 5 ? 'warning' : 'success')
+        : item('k', 'Cache', 'frio', 'suggestion'))
+      return (
+        <Box flexDirection="row" alignItems="center" gap="md" flexWrap="wrap">
+          {toggle}
+          {items}
+        </Box>
+      )
+    }
 
     const cards = []
     if (s.contextPct !== null) {
@@ -118,11 +150,12 @@ export const register: Register = on => {
     const leftMs = s.cacheExpiresAt ? Math.max(0, s.cacheExpiresAt - now) : 0
     const min = Math.ceil(leftMs / 60_000)
     cards.push(min > 0
-      ? card('cache', 'Cache', 'QUENTE', min <= 5 ? 'warning' : 'success', (leftMs / s.cacheTtlMs) * 100, `${min}min restantes`)
+      ? card('cache', 'Cache', '⌛', min <= 5 ? 'warning' : 'success', (leftMs / s.cacheTtlMs) * 100, `${min}min restantes`)
       : card('cache', 'Cache', 'FRIO', 'suggestion', 0, 'próxima msg gasta mais'))
 
     return (
       <Box flexDirection="row" flexWrap="wrap" gap="sm">
+        {toggle}
         {cards}
       </Box>
     )

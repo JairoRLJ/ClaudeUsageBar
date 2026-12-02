@@ -1,1 +1,1 @@
-{ "name": "uso-band", "version": "3.0.0", "description": "Faixa acima do prompt com contexto, limites de 5h e semana, e cache", "types": "./types/index.d.ts" }
+{ "name": "uso-band", "version": "3.1.0", "description": "Faixa acima do prompt com contexto, limites de 5h e semana, e cache", "types": "./types/index.d.ts" }

@@ -1,11 +1,15 @@
 # uso-band
 
+![Faixa de uso do Claude Code](docs/faixa.png)
+
 Mod para o Claude Code que mostra uma faixa acima da caixa de mensagem com o uso da sessão:
 
 - **Contexto**: quanto da janela de contexto a conversa já ocupa.
 - **Sessão 5h**: % usado do limite de 5 horas e o horário em que renova.
 - **Semana**: % usado do limite semanal e em quanto tempo renova.
-- **Cache**: QUENTE (com os minutos restantes) ou FRIO.
+- **Cache**: ⌛ com os minutos restantes enquanto está ativo, ou FRIO.
+
+O botão ⊟/⊞ à esquerda recolhe a faixa numa linha só, com os mesmos valores coloridos, e expande de novo.
 
 As cores mudam com o uso: verde abaixo de 50%, amarelo até 80%, vermelho acima.
 Os limites de 5h e semana aparecem só em contas com assinatura (Pro/Max), depois da primeira resposta da sessão.
