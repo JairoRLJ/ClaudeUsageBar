@@ -21,6 +21,8 @@ const toSnap = (u: Pick<SessionUsage, 'context' | 'rateLimits' | 'promptCache'>)
   }
 }
 
+const ORANGE = '#f28c28' // destaque do cache expirado
+
 const tone = (pct: number) => (pct >= 80 ? 'error' : pct >= 50 ? 'warning' : 'success')
 
 const hhmm = (iso?: string) => {
@@ -77,7 +79,7 @@ export const register: Register = on => {
     // Barra de 4px: parte usada cheia; o resto pontilhado na mesma cor, como o ░ da 1.0.
     const bar = (pct: number, color: string, key: string) => {
       const w = Math.round(Math.max(0, Math.min(100, pct)))
-      const c = hex[color] ?? '#888888'
+      const c = hex[color] ?? color
       if (!Svg) {
         return (
           <Box key={key} height={1} flexDirection="row" backgroundColor="subtle" overflow="hidden">
@@ -99,14 +101,20 @@ export const register: Register = on => {
     }
 
     // largura de 21% (4 colunas + botão): sem ela a imagem SVG de 1000px estica o cartão e quebra as colunas
-    const card = (key: string, label: string, big: string, color: string, pct: number, sub: string) => (
+    const card = (key: string, label: string, big: string, color: string, pct: number, sub: string, isAlert = false) => (
       <Box key={key} flexDirection="column" flexGrow={1} flexShrink={1} width="21%" minWidth={14} gap="xs" paddingX="sm" paddingY="xs" borderStyle="round" borderColor="promptBorder">
         <Box flexDirection="row" justifyContent="space-between" alignItems="flex-end">
           <Text size="caption" dimColor>{label}</Text>
           <Text size="heading" weight="semibold" tabular color={color}>{big}</Text>
         </Box>
         {bar(pct, color, `${key}-bar`)}
-        <Text size="caption" dimColor wrap="truncate-end">{sub || ' '}</Text>
+        {isAlert ? (
+          <Box flexDirection="row">
+            <Text size="caption" weight="bold" color="#1a1a1a" backgroundColor={ORANGE}>{` ${sub} `}</Text>
+          </Box>
+        ) : (
+          <Text size="caption" dimColor wrap="truncate-end">{sub || ' '}</Text>
+        )}
       </Box>
     )
 
@@ -123,8 +131,8 @@ export const register: Register = on => {
       if (s.week) items.push(item('w', 'Semana', `${Math.round(s.week.pct)}%`, tone(s.week.pct)))
       const left = s.cacheExpiresAt ? Math.ceil(Math.max(0, s.cacheExpiresAt - now) / 60_000) : 0
       items.push(left > 0
-        ? item('k', 'Cache', `⌛ ${left}min`, left <= 5 ? 'warning' : 'success')
-        : item('k', 'Cache', '💤', 'suggestion'))
+        ? item('k', 'Cache', `${left}min`, left <= 5 ? 'warning' : 'success')
+        : item('k', 'Cache', '💤 (desempenho reduzido)', ORANGE))
       return (
         <Box flexDirection="row" alignItems="center" gap="md" flexWrap="wrap">
           {toggle}
@@ -151,7 +159,7 @@ export const register: Register = on => {
     const min = Math.ceil(leftMs / 60_000)
     cards.push(min > 0
       ? card('cache', 'Cache', '⌛', min <= 5 ? 'warning' : 'success', (leftMs / s.cacheTtlMs) * 100, `${min}min restantes`)
-      : card('cache', 'Cache', '💤', 'suggestion', 0, 'próxima msg gasta mais'))
+      : card('cache', 'Cache', '💤', ORANGE, 0, 'Desempenho reduzido!', true))
 
     return (
       <Box flexDirection="row" flexWrap="wrap" gap="sm">
